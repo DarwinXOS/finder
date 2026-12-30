@@ -1,0 +1,23 @@
+name: Build finder
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the newest Xcode 26
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Build
+        run: scripts/build.sh release
+      - name: Check and package
+        run: |
+          file build/finder.app/Contents/MacOS/finder
+          ditto -c -k --keepParent build/finder.app build/finder.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finder
+          path: build/finder.zip
